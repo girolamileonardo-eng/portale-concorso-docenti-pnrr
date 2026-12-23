@@ -82,6 +82,28 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .weak{color:var(--bad);font-weight:700}
 svg.chart{width:100%;height:auto;display:block}
 .back{margin:6px 0}
+
+/* audio teoria */
+.audio-box{border-color:var(--acc)}
+.audio-status{margin:.6em 0 0}
+.audio-voice-wrap{margin-top:10px}
+.audio-voice-wrap label{font-weight:700;font-size:.92rem}
+select.audio-voice{width:100%;font:inherit;min-height:48px;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+#listen-area{margin:12px 0 4px}
+.theory p{border-radius:10px;padding:6px 8px;margin:.5em -8px;transition:background .3s}
+.theory p.reading{background:var(--acc2);outline:2px solid var(--acc)}
+#topic.listening h1::after{content:" \1F50A";font-size:.7em}
+#audio-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);z-index:20;background:var(--card);border-top:2px solid var(--acc);box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+#audio-now{font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.audio-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.audio-row button{flex:1 1 auto;min-height:48px;padding:8px 10px}
+#audio-toggle{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+@media(prefers-color-scheme:dark){#audio-toggle{color:#06231b}}
+.audio-rates{margin-top:8px}
+.audio-rates span{font-size:.9rem}
+.audio-rates button{flex:1 1 0;min-height:44px}
+.audio-rates button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+body.audio-on{padding-bottom:200px}
 </style>
 </head>
 <body>
@@ -103,6 +125,7 @@ svg.chart{width:100%;height:auto;display:block}
   <button class="portal-card" id="go-stats"><b>📊 Le mie statistiche</b><span id="stats-sub">Prove fatte, punteggi, andamento per ambito e progresso di studio.</span></button>
   <div id="study-area">
     <h2>Ambiti di studio</h2>
+  <div class="note" id="audio-note">🎧 <b>Teoria da ascoltare:</b> apri un argomento e tocca <b>«▶ Ascolta la teoria»</b>, oppure usa <b>«Ascolta tutto l'ambito»</b> nella lista degli argomenti. L'audio usa la <b>voce italiana del telefono/browser</b>: nessun file da scaricare e il sito resta leggero.</div>
     <input class="search" id="search" type="search" placeholder="Cerca un argomento (es. Piaget, PEI, licei tecnologici, smartphone, passive…)" aria-label="Cerca un argomento">
     <div id="search-results"></div>
     <div id="areas"></div>
@@ -126,6 +149,9 @@ svg.chart{width:100%;height:auto;display:block}
   <button class="back" id="topics-back">← Tutti gli ambiti</button>
   <h1 id="topics-title"></h1>
   <p class="mut" id="topics-sub"></p>
+  <button class="primary" id="listen-area">▶ Ascolta tutto l'ambito</button>
+  <p class="mut" id="listen-area-sub">Legge in sequenza la teoria di tutti gli argomenti dell'ambito, con la voce italiana del telefono/browser: nessun download. Durante l'ascolto puoi mettere in pausa, cambiare velocità, saltare un paragrafo o passare all'argomento successivo.</p>
+  <div class="audio-voice-wrap" hidden><label>Voce di lettura<select class="audio-voice" aria-label="Scegli la voce di lettura"></select></label></div>
   <div id="topics-list"></div>
 </section>
 
@@ -135,6 +161,11 @@ svg.chart{width:100%;height:auto;display:block}
   <span class="tag" id="topic-area"></span>
   <h1 id="topic-title"></h1>
   <p><span class="pill freq" id="topic-freq"></span> <span class="pill done" id="topic-done" hidden>✓ Studiato</span></p>
+  <div class="card audio-box" id="audio-box">
+    <button class="primary" id="listen-topic">▶ Ascolta la teoria</button>
+    <p class="mut audio-status" id="audio-status">Ascolta la teoria letta ad alta voce con la voce italiana del telefono/browser: nessun file da scaricare. Il paragrafo in lettura viene evidenziato qui sotto.</p>
+    <div class="audio-voice-wrap" hidden><label>Voce di lettura<select class="audio-voice" aria-label="Scegli la voce di lettura"></select></label></div>
+  </div>
   <div class="card theory" id="topic-body"></div>
   <button class="primary" id="topic-studied">Segna come studiato</button>
   <h2>Esercizi nuovi su questo argomento</h2>
@@ -238,6 +269,26 @@ svg.chart{width:100%;height:auto;display:block}
   <button class="primary" id="again2">Nuova simulazione</button>
 </section>
 </main>
+
+<div id="audio-bar" hidden role="region" aria-label="Controlli di ascolto della teoria">
+  <div id="audio-now" aria-live="polite"></div>
+  <div class="audio-row">
+    <button id="audio-prev" aria-label="Paragrafo precedente">⏮ Paragrafo</button>
+    <button id="audio-toggle">⏸ Pausa</button>
+    <button id="audio-next" aria-label="Paragrafo successivo">Paragrafo ⏭</button>
+    <button id="audio-next-topic" hidden>Argomento successivo ⏩</button>
+    <button id="audio-stop">⏹ Stop</button>
+  </div>
+  <div class="audio-row audio-rates" aria-label="Velocità di lettura">
+    <span class="mut">Velocità</span>
+    <button data-rate="0.75">0,75x</button>
+    <button data-rate="0.95" class="on">0,95x</button>
+    <button data-rate="1">1x</button>
+    <button data-rate="1.25">1,25x</button>
+    <button data-rate="1.5">1,5x</button>
+  </div>
+</div>
+
 
 <dialog id="confirm">
   <h2 style="margin-top:0">Consegnare la prova?</h2>
@@ -1390,6 +1441,7 @@ function topicById(id){var f=allTopics().filter(function(t){return t.id===id});r
 function studiedCount(area){return THEORY[area].topics.filter(function(t){return STORE.studied[t[0]]}).length}
 
 function show(view){
+  if(view!=="topic")stopAudio();
   ["portal","topics","topic","home","stats","results"].forEach(function(id){$(id).hidden=id!==view});
   $("exam").hidden=true; $("tabs").hidden=false;
   $("tab-portal").className=(view==="portal"||view==="topics"||view==="topic")?"on":"";
@@ -1434,12 +1486,16 @@ function openArea(ai){
   curArea=ai;
   $("topics-title").textContent=AREA_NAMES[ai];
   $("topics-sub").textContent=AREA_QUOTA[ai]+" quesiti su 50 nella prova scritta · "+THEORY[ai].topics.length+" argomenti · studiati "+studiedCount(ai)+"/"+THEORY[ai].topics.length;
+  $("listen-area").textContent="▶ Ascolta tutto l'ambito ("+THEORY[ai].topics.length+" argomenti)";
+  $("listen-area").disabled=!AUDIO.supported;
   var list=$("topics-list"); list.innerHTML="";
   THEORY[ai].topics.forEach(function(t){list.appendChild(topicButton(topicById(t[0])))});
   show("topics");
 }
 function openTopic(id){
-  var t=topicById(id); if(!t)return; curTopic=t; curArea=t.area;
+  var t=topicById(id); if(!t)return;
+  if(AUDIO.playing&&!AUDIO.internal)stopAudio();
+  curTopic=t; curArea=t.area;
   $("topic-area").textContent=AREA_NAMES[t.area];
   $("topic-title").textContent=t.title;
   $("topic-freq").textContent=(t.freq.indexOf("programma")>=0?"Nel programma ufficiale, poco uscito nelle prove reali":(t.freq.indexOf("attualità")>=0?"Attualità scolastica: possibili nuovi quesiti":"Ricorrenza nelle prove reali: "+t.freq));
@@ -1448,6 +1504,7 @@ function openTopic(id){
   $("topic-studied").textContent=STORE.studied[t.id]?"✓ Studiato — tocca per annullare":"Segna come studiato";
   renderQuiz(t);
   show("topic");
+  audioUpdateUI();
 }
 function renderQuiz(t){
   var box=$("quiz"); box.innerHTML=""; $("quiz-result").hidden=true;
@@ -1598,6 +1655,405 @@ $("topic-studied").onclick=function(){
   saveStore(); openTopic(curTopic.id);
 };
 renderPortal();
+
+/* ===== Ascolto audio della teoria: sintesi vocale del browser, nessun file =====
+   Lettura frase per frase (evita i tagli delle frasi lunghe su Chrome/Android),
+   voce italiana migliore disponibile, sigle e norme espanse in forma
+   pronunciabile, pause e prosodia leggere tra titolo, definizioni, esempi
+   e trabocchetti: deve sembrare una persona che spiega, non un elenco. */
+var AUDIO={supported:!!(window.speechSynthesis&&window.SpeechSynthesisUtterance),
+ playing:false,paused:false,pending:false,skipPause:false,timer:null,queue:[],qi:0,
+ topicId:null,title:"",playlist:false,ids:[],idx:0,rate:0.95,voice:null,voices:[],
+ voiceName:"",voiceSig:"",token:0,paraCount:0,curPara:-2,userScroll:0,internal:false};
+try{var ap=JSON.parse(localStorage.getItem("pnrr-audio-prefs")||"{}");
+ if(ap.rate)AUDIO.rate=ap.rate; if(ap.voice)AUDIO.voiceName=ap.voice;}catch(e){}
+function audioSavePrefs(){try{localStorage.setItem("pnrr-audio-prefs",
+ JSON.stringify({rate:AUDIO.rate,voice:AUDIO.voice?AUDIO.voice.name:AUDIO.voiceName}));}catch(e){}}
+
+/* scelta voce: naturale/Google/Microsoft natural prima, robotiche in fondo */
+function voiceScore(v){
+ var n=(v.name||"").toLowerCase(),sc=0;
+ if(/^it[-_]it/i.test(v.lang))sc+=30; else if(/^it/i.test(v.lang))sc+=20; else return -999;
+ if(/natural|neural|online|premium|enhanced|wavenet|studio/.test(n))sc+=50;
+ if(n.indexOf("google")>=0)sc+=40;
+ if(n.indexOf("microsoft")>=0)sc+=25;
+ if(/elsa|isabella|giuseppe|alice|federica|luca|paola|cosimo/.test(n))sc+=15;
+ if(/espeak|compact|robot|eloquence/.test(n))sc-=60;
+ if(v.default)sc+=5;
+ return sc;
+}
+function audioVoices(){
+ if(!AUDIO.supported)return;
+ var all=window.speechSynthesis.getVoices()||[];
+ var it=all.filter(function(v){return voiceScore(v)>-900})
+           .sort(function(a,b){return voiceScore(b)-voiceScore(a)});
+ var sig=it.map(function(v){return v.name}).join("|");
+ if(sig===AUDIO.voiceSig&&AUDIO.voice)return;
+ AUDIO.voiceSig=sig; AUDIO.voices=it;
+ var chosen=it.filter(function(v){return v.name===AUDIO.voiceName})[0]||null;
+ AUDIO.voice=chosen||it[0]||null;
+ document.querySelectorAll(".audio-voice").forEach(function(sel){
+  sel.innerHTML="";
+  it.forEach(function(v){var o=document.createElement("option");o.value=v.name;
+   o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o);});
+  if(AUDIO.voice)sel.value=AUDIO.voice.name;
+  sel.disabled=it.length<2;
+ });
+ document.querySelectorAll(".audio-voice-wrap").forEach(function(w){w.hidden=it.length<2});
+}
+
+/* sigle espanse: la lettura deve avere senso, non essere una lista di lettere */
+var ACRONYMS=[["DPCM","decreto del Presidente del Consiglio dei ministri"],
+["DM","decreto ministeriale"],["DPR","decreto del Presidente della Repubblica"],
+["DL","decreto legge"],["BES","bisogni educativi speciali"],
+["DSA","disturbi specifici di apprendimento"],["PEI","piano educativo individualizzato"],
+["PDP","piano didattico personalizzato"],["PTOF","piano triennale dell'offerta formativa"],
+["GLO","gruppo di lavoro operativo"],["GLI","gruppo di lavoro per l'inclusione"],
+["PAI","piano annuale per l'inclusione"],["ICF","classificazione internazionale del funzionamento"],
+["UDL","progettazione universale per l'apprendimento"],
+["PCTO","percorsi per le competenze trasversali e l'orientamento"],
+["DDI","didattica digitale integrata"],["DAD","didattica a distanza"],
+["RAV","rapporto di autovalutazione"],["UDA","unità di apprendimento"],
+["CPIA","centro provinciale per l'istruzione degli adulti"],
+["DSGA","direttore dei servizi generali e amministrativi"],
+["CCNL","contratto collettivo nazionale di lavoro"],["PNSD","piano nazionale scuola digitale"],
+["SNV","sistema nazionale di valutazione"],["PNRR","piano nazionale di ripresa e resilienza"],
+["GDPR","regolamento generale sulla protezione dei dati"],
+["ADHD","disturbo da deficit di attenzione e iperattività"],["ITS","istituti tecnologici superiori"],
+["IA","intelligenza artificiale"],["UE","Unione europea"],
+["OMS","Organizzazione mondiale della sanità"],["MIM","ministero dell'istruzione e del merito"],
+["MIUR","ministero dell'istruzione"],["USR","ufficio scolastico regionale"],
+["CIE","carta d'identità elettronica"],["QI","quoziente intellettivo"],
+["CAA","comunicazione aumentativa e alternativa"],["SEL","apprendimento socio-emotivo"],
+["OER","risorse educative aperte"],["VR","realtà virtuale"],["AR","realtà aumentata"],
+["LMS","piattaforma di gestione dell'apprendimento"],["EQF","quadro europeo delle qualifiche"],
+["EAS","episodi di apprendimento situato"],["IBSE","apprendimento basato sull'indagine"],
+["BYOD","dispositivo personale"],["CLIL","apprendimento integrato di lingua e contenuto"]];
+function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
+function spokenText(text){
+ var t=" "+text+" ";
+ t=t.replace(/\bD\.\s?[Ll]gs\.?\b/g,"decreto legislativo");
+ t=t.replace(/\bL\.\s*(\d+)\s*\/\s*(\d{4})/g,"legge $1 del $2");
+ ACRONYMS.forEach(function(pair){
+  var ac=pair[0],full=pair[1];
+  var fullRe=full.split(/\s+/).map(escRe).join("\\s+").replace(/'/g,"['’]");
+  /* sigla seguita dalla forma estesa: tieni la forma estesa una sola volta */
+  t=t.replace(new RegExp("\\b"+ac+"\\b\\s*[,:(\\-—]?\\s*(?:il\\s+|lo\\s+|la\\s+|l['’]\\s*|i\\s+|gli\\s+|le\\s+)?"+fullRe,"gi"),full);
+  /* forma estesa seguita dalla sigla: via la sigla */
+  t=t.replace(new RegExp("("+fullRe+")\\s*(?:\\(\\s*"+ac+"\\s*\\)|,\\s*(?:il\\s+|lo\\s+|la\\s+)?"+ac+"\\b)","gi"),"$1");
+  t=t.replace(new RegExp("\\b"+ac+"\\b","g"),full);
+ });
+ t=t.replace(/progettazione universale per l'apprendimento\s*,\s*Universal Design for Learning\s*,\s*progettazione universale per l'apprendimento/gi,
+             "progettazione universale per l'apprendimento");
+ var mesi=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio",
+           "agosto","settembre","ottobre","novembre","dicembre"];
+ t=t.replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g,function(m,d,mo,y){
+   return d+" "+(mesi[+mo-1]||mo)+" "+y;});
+ t=t.replace(/\b((?:19|20)\d{2})\s*\/\s*(\d{1,4})\b/g,"$1, $2");
+ t=t.replace(/\b(\d+)\s*\/\s*(\d{4})\b/g,"$1 del $2");
+ t=t.replace(/\b(\d+)\s*\/\s*(\d+)\b/g,"$1 su $2");
+ t=t.replace(/\be\/o\b/g,"e o");
+ t=t.replace(/\b((?:19|20)\d{2})-(\d{2})\b/g,function(m,y,ss){return y+" "+y.slice(0,2)+ss;});
+ t=t.replace(/\b(\d+)\s*-\s*(\d+)\b/g,"$1 a $2");
+ t=t.replace(/(\d)\s*\+\s*(\d)/g,"$1 più $2");
+ t=t.replace(/(\d)\s*%/g,"$1 per cento");
+ t=t.replace(/≥/g," maggiore o uguale a ").replace(/≤/g," minore o uguale a ");
+ t=t.replace(/\bartt\.\s*/gi,"articoli ").replace(/\bart\.\s*/gi,"articolo ");
+ t=t.replace(/\bes\.\s*/gi,"per esempio ").replace(/\becc\./gi,"eccetera");
+ t=t.replace(/\bl['’]\s*(classificazione|progettazione|didattica|realtà|carta|comunicazione|piattaforma|risorse)/gi,"la $1");
+ t=t.replace(/\bl['’]\s*(piano|decreto|gruppo|centro|direttore|contratto|sistema|regolamento|ministero|quoziente|quadro|dispositivo|rapporto)/gi,"il $1");
+ t=t.replace(/[«»“”"]/g,"").replace(/[·•]/g,", ")
+    .replace(/\s*[—–]\s*/g,", ").replace(/\s+/g," ").trim();
+ return t;
+}
+
+/* paragrafi dalla teoria, senza markup; grassetto = concetto chiave */
+function stripTags(html){return html.replace(/<[^>]+>/g,"")
+ .replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<")
+ .replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
+ .replace(/\s+/g," ").trim();}
+function topicParagraphs(t){
+ var blocks=t.body.match(/<p[^>]*>[\s\S]*?<\/p>/gi)||[t.body];
+ return blocks.map(function(b){
+  var bolds=[];
+  b.replace(/<b>([\s\S]*?)<\/b>/gi,function(m,x){bolds.push(stripTags(x));return m;});
+  return {text:stripTags(b),trap:/class="trap"/.test(b),bolds:bolds};
+ });
+}
+/* taglia le frasi lunghe a meta, a una virgola o un connettivo: niente
+   frammenti orfani tipo "di sostegno." letti da soli */
+function splitLongText(text,max){
+ if(text.length<=max)return [text];
+ var target=text.length/2,best=-1,bestDist=1e9;
+ [", ","; ",": "," e "," ma "," che "," con "," per "," di "," in "].forEach(function(w){
+  var i=-1;
+  while((i=text.indexOf(w,i+1))>=0){
+   if(i<50||text.length-i<50)continue;
+   var d=Math.abs(i-target);
+   if(d<bestDist){bestDist=d;best=i;}
+  }
+ });
+ if(best<0)best=text.lastIndexOf(" ",Math.floor(target));
+ if(best<40)return [text];
+ var a=text.slice(0,best+1).trim(),b=text.slice(best+1).trim();
+ return splitLongText(a,max).concat(splitLongText(b,max));
+}
+/* frase per frase: intonazione dalla punteggiatura, niente frasi tagliate */
+function splitSentences(text){
+ var parts=text.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g)||[text];
+ var out=[];
+ parts.forEach(function(p){p=p.trim();if(!p)return;
+  splitLongText(p,190).forEach(function(x){out.push(x);});
+ });
+ var merged=[];
+ out.forEach(function(p){
+  if(merged.length&&merged[merged.length-1].length<45&&merged[merged.length-1].length+p.length<175)merged[merged.length-1]+=" "+p;
+  else merged.push(p);
+ });
+ return merged;
+}
+function ensureEnd(x){x=x.replace(/[,;:\s]+$/,"");return /[.!?…]$/.test(x)?x:x+".";}
+function buildQueue(t){
+ var q=[{text:ensureEnd(spokenText(t.title)),para:-1,kind:"title",key:false,pause:0}];
+ var paras=topicParagraphs(t);
+ paras.forEach(function(p,pi){
+  splitSentences(p.text).forEach(function(sent,si){
+   var kind=p.trap?"trap":(/esemp/i.test(sent)?"example":(si===0?"lead":"normal"));
+   var key=p.bolds.some(function(b){
+     return b.length>3&&sent.toLowerCase().indexOf(b.toLowerCase())>=0;});
+   var pieces=splitLongText(spokenText(sent),190);
+   pieces.forEach(function(piece,qi2){
+    q.push({text:ensureEnd(piece),para:pi,kind:kind,key:key,
+            pause:si===0&&qi2===0?(pi===0?650:(p.trap?650:450)):0});
+   });
+  });
+ });
+ AUDIO.paraCount=paras.length;
+ return q;
+}
+/* prosodia leggera: titolo, definizioni, esempi e trabocchetti respirano */
+function prosody(item){
+ var r=AUDIO.rate,p=1;
+ if(item.kind==="title"){r*=0.92;p=1.02;}
+ else if(item.kind==="trap"){r*=0.94;p=0.97;}
+ else if(item.kind==="example"){r*=0.99;p=1.03;}
+ else if(item.kind==="lead"){r*=0.97;p=0.99;}
+ if(item.key)r*=0.98;
+ return {rate:Math.max(0.5,Math.min(2,r)),pitch:p};
+}
+
+function audioHighlight(item){
+ if(item.para===AUDIO.curPara){audioUpdateUI();return;}
+ AUDIO.curPara=item.para;
+ var els=$("topic-body").querySelectorAll("p");
+ els.forEach(function(el,i){el.classList.toggle("reading",i===item.para);});
+ if(item.para>=0&&els[item.para]&&!$("topic").hidden&&
+    Date.now()-AUDIO.userScroll>8000){
+  els[item.para].scrollIntoView({block:"center",behavior:"smooth"});
+ }
+ audioUpdateUI();
+}
+function audioClearHighlight(){
+ AUDIO.curPara=-2;
+ $("topic-body").querySelectorAll("p.reading").forEach(function(el){
+  el.classList.remove("reading");});
+}
+function speakCurrent(){
+ if(!AUDIO.playing)return;
+ if(AUDIO.qi>=AUDIO.queue.length){audioTopicDone();return;}
+ var item=AUDIO.queue[AUDIO.qi],token=AUDIO.token;
+ var delay=AUDIO.skipPause?0:(item.pause||0); AUDIO.skipPause=false;
+ AUDIO.timer=setTimeout(function(){
+  if(token!==AUDIO.token||!AUDIO.playing)return;
+  if(AUDIO.paused){AUDIO.pending=true;return;}
+  var u=new SpeechSynthesisUtterance(item.text);
+  u.lang=AUDIO.voice?AUDIO.voice.lang:"it-IT";
+  if(AUDIO.voice)u.voice=AUDIO.voice;
+  var pr=prosody(item); u.rate=pr.rate; u.pitch=pr.pitch;
+  u.onstart=function(){if(token===AUDIO.token)audioHighlight(item);};
+  u.onend=function(){
+   if(token!==AUDIO.token||!AUDIO.playing||AUDIO.paused)return;
+   AUDIO.qi++; speakCurrent();
+  };
+  u.onerror=function(e){
+   if(token!==AUDIO.token)return;
+   var err=e&&e.error;
+   if(err==="canceled"||err==="interrupted")return;
+   if(!AUDIO.playing||AUDIO.paused)return;
+   AUDIO.qi++; speakCurrent();
+  };
+  window.speechSynthesis.speak(u);
+  audioHighlight(item);
+ },delay);
+ audioUpdateUI();
+}
+function audioRestartCurrent(){
+ AUDIO.token++;
+ if(AUDIO.timer)clearTimeout(AUDIO.timer);
+ AUDIO.curPara=-2; AUDIO.skipPause=true;
+ try{window.speechSynthesis.cancel();}catch(e){}
+ speakCurrent();
+}
+function audioTopicDone(){
+ if(AUDIO.playlist&&AUDIO.idx<AUDIO.ids.length-1){
+  AUDIO.idx++; startAudioTopic(AUDIO.ids[AUDIO.idx],true); return;
+ }
+ stopAudio(AUDIO.playlist?"Ascolto dell'ambito completato ✓":"Ascolto completato ✓");
+}
+function startAudioTopic(id,keepPlaylist){
+ if(!AUDIO.supported){AUDIO.playlist=false;audioUnsupported();return;}
+ var t=topicById(id); if(!t)return;
+ AUDIO.token++;
+ if(AUDIO.timer)clearTimeout(AUDIO.timer);
+ try{window.speechSynthesis.cancel();}catch(e){}
+ if(!keepPlaylist){AUDIO.playlist=false;AUDIO.ids=[id];AUDIO.idx=0;}
+ AUDIO.topicId=id; AUDIO.title=t.title;
+ AUDIO.queue=buildQueue(t); AUDIO.qi=0;
+ AUDIO.playing=true; AUDIO.paused=false; AUDIO.pending=false; AUDIO.curPara=-2;
+ if(!curTopic||curTopic.id!==id){
+  AUDIO.internal=true; openTopic(id); AUDIO.internal=false;
+ }
+ audioVoices();
+ if(navigator.mediaSession&&window.MediaMetadata){
+  try{navigator.mediaSession.metadata=new MediaMetadata(
+   {title:t.title,artist:"Portale concorso docenti PNRR — teoria"});}catch(e){}
+ }
+ speakCurrent();
+}
+function stopAudio(msg){
+ AUDIO.token++;
+ if(AUDIO.timer)clearTimeout(AUDIO.timer);
+ AUDIO.playing=false; AUDIO.paused=false; AUDIO.pending=false;
+ AUDIO.playlist=false; AUDIO.topicId=null;
+ if(AUDIO.supported){try{window.speechSynthesis.cancel();}catch(e){}}
+ audioClearHighlight();
+ audioUpdateUI(msg);
+}
+function audioToggle(){
+ if(!AUDIO.playing)return;
+ if(AUDIO.paused){
+  AUDIO.paused=false;
+  if(AUDIO.pending){AUDIO.pending=false;AUDIO.skipPause=true;speakCurrent();}
+  else{try{window.speechSynthesis.resume();}catch(e){}}
+ }else{
+  AUDIO.paused=true;
+  try{window.speechSynthesis.pause();}catch(e){}
+ }
+ audioUpdateUI();
+}
+function audioJumpPara(dir){
+ if(!AUDIO.playing)return;
+ var cur=AUDIO.queue[AUDIO.qi]?AUDIO.queue[AUDIO.qi].para:-1;
+ var target=cur+dir;
+ if(target<-1)target=-1;
+ if(target>=AUDIO.paraCount){audioTopicDone();return;}
+ var idx=-1;
+ AUDIO.queue.forEach(function(it,i){if(idx<0&&it.para===target)idx=i;});
+ if(idx<0)return;
+ AUDIO.qi=idx; AUDIO.paused=false; AUDIO.pending=false;
+ try{window.speechSynthesis.resume();}catch(e){}
+ audioRestartCurrent();
+}
+function audioNextTopic(){
+ if(!AUDIO.playlist)return;
+ if(AUDIO.idx<AUDIO.ids.length-1){
+  AUDIO.idx++; startAudioTopic(AUDIO.ids[AUDIO.idx],true);
+ }else stopAudio("Ascolto dell'ambito completato ✓");
+}
+
+function audioUnsupported(){
+ var msg="Questo browser non supporta la lettura vocale: per ascoltare la teoria "+
+  "apri il portale con un browser aggiornato (per esempio Chrome, Edge o Safari).";
+ $("audio-status").textContent=msg;
+ $("listen-topic").disabled=true;
+ $("listen-topic").textContent="🔇 Lettura vocale non supportata";
+ $("listen-area").disabled=true;
+ $("audio-note").innerHTML="🎧 <b>Teoria da ascoltare:</b> "+msg;
+}
+function audioUpdateUI(msg){
+ var active=AUDIO.playing,btn=$("listen-topic");
+ $("audio-bar").hidden=!active;
+ document.body.classList.toggle("audio-on",active);
+ $("topic").classList.toggle("listening",
+  !!(active&&curTopic&&curTopic.id===AUDIO.topicId));
+ btn.disabled=!AUDIO.supported;
+ btn.textContent=!AUDIO.supported?"🔇 Lettura vocale non supportata":
+  (active&&curTopic&&curTopic.id===AUDIO.topicId
+   ?(AUDIO.paused?"▶ Riprendi l'ascolto":"⏸ Pausa")
+   :"▶ Ascolta la teoria");
+ $("audio-toggle").textContent=AUDIO.paused?"▶ Riprendi":"⏸ Pausa";
+ $("audio-next-topic").hidden=!AUDIO.playlist;
+ var now="";
+ if(active){
+  var item=AUDIO.queue[Math.min(AUDIO.qi,AUDIO.queue.length-1)];
+  now=(AUDIO.playlist?"Argomento "+(AUDIO.idx+1)+"/"+AUDIO.ids.length+" · ":"")
+   +"🔊 "+AUDIO.title
+   +(item&&item.para>=0?" · paragrafo "+(item.para+1)+" di "+AUDIO.paraCount:"")
+   +(AUDIO.paused?" · in pausa":"");
+ }
+ $("audio-now").textContent=now;
+ if(msg)$("audio-status").textContent=msg;
+ else if(active)$("audio-status").textContent=AUDIO.paused
+  ?"In pausa: tocca «Riprendi» per continuare da dove eri."
+  :"In ascolto: il paragrafo letto è evidenziato nella teoria qui sotto.";
+ document.querySelectorAll(".audio-rates button").forEach(function(b){
+  b.classList.toggle("on",Math.abs(parseFloat(b.dataset.rate)-AUDIO.rate)<0.001);});
+}
+
+/* comandi */
+$("listen-topic").onclick=function(){
+ if(AUDIO.playing&&curTopic&&curTopic.id===AUDIO.topicId)audioToggle();
+ else if(curTopic)startAudioTopic(curTopic.id,false);
+};
+$("listen-area").onclick=function(){
+ var ids=THEORY[curArea].topics.map(function(t){return t[0];});
+ AUDIO.playlist=true; AUDIO.ids=ids; AUDIO.idx=0;
+ startAudioTopic(ids[0],true);
+};
+$("audio-toggle").onclick=audioToggle;
+$("audio-stop").onclick=function(){stopAudio("Ascolto interrotto.");};
+$("audio-prev").onclick=function(){audioJumpPara(-1);};
+$("audio-next").onclick=function(){audioJumpPara(1);};
+$("audio-next-topic").onclick=audioNextTopic;
+document.querySelectorAll(".audio-rates button").forEach(function(b){
+ b.onclick=function(){
+  AUDIO.rate=parseFloat(b.dataset.rate); audioSavePrefs();
+  if(AUDIO.playing&&!AUDIO.paused)audioRestartCurrent();
+  else audioUpdateUI();
+ };
+});
+document.querySelectorAll(".audio-voice").forEach(function(sel){
+ sel.onchange=function(){
+  var v=AUDIO.voices.filter(function(x){return x.name===sel.value;})[0];
+  if(!v)return;
+  AUDIO.voice=v; AUDIO.voiceName=v.name; audioSavePrefs();
+  document.querySelectorAll(".audio-voice").forEach(function(o){o.value=v.name;});
+  if(AUDIO.playing&&!AUDIO.paused)audioRestartCurrent();
+ };
+});
+["wheel","touchmove"].forEach(function(ev){
+ window.addEventListener(ev,function(){AUDIO.userScroll=Date.now();},{passive:true});
+});
+window.addEventListener("pagehide",function(){
+ if(AUDIO.supported){try{window.speechSynthesis.cancel();}catch(e){}}});
+window.addEventListener("beforeunload",function(){
+ if(AUDIO.supported){try{window.speechSynthesis.cancel();}catch(e){}}});
+if(navigator.mediaSession&&navigator.mediaSession.setActionHandler){
+ try{
+  navigator.mediaSession.setActionHandler("play",function(){
+   if(AUDIO.playing&&AUDIO.paused)audioToggle();});
+  navigator.mediaSession.setActionHandler("pause",function(){
+   if(AUDIO.playing&&!AUDIO.paused)audioToggle();});
+  navigator.mediaSession.setActionHandler("nexttrack",audioNextTopic);
+  navigator.mediaSession.setActionHandler("previoustrack",function(){audioJumpPara(-1);});
+ }catch(e){}
+}
+if(AUDIO.supported&&"onvoiceschanged" in window.speechSynthesis){
+ window.speechSynthesis.onvoiceschanged=audioVoices;
+}
+audioVoices();
+audioUpdateUI();
+if(!AUDIO.supported)audioUnsupported();
 
 </script>
 </body>
